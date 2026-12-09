@@ -2,10 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { toast } from "react-hot-toast";
-import GooglePlacesAutocomplete, {
-  geocodeByPlaceId,
-  getLatLng,
-} from "react-google-places-autocomplete";
+import GooglePlacesAutocomplete from "@/components/common/GooglePlacesAutocomplete";
 import { allCountries } from "country-telephone-data";
 import CountryCodeDropdown from "@/components/CountryCodeDropdown/CountryCodeDropdown";
 import { HARDCODED_MEMBER_LEVELS } from '@/constants/member-levels';
@@ -663,18 +660,11 @@ export default function BatchUploadPage() {
                         value: formData.nearestCity
                           ? { label: formData.nearestCity, value: formData.nearestCity }
                           : null,
-                        onChange: async (selection) => {
+                        onChange: (selection) => {
                           if (selection) {
                             updateField("nearestCity", selection.label);
-                            try {
-                              const placeId = selection.value.place_id;
-                              const results = await geocodeByPlaceId(placeId);
-                              const { lat, lng } = await getLatLng(results[0]);
-                              updateField("latitude", lat);
-                              updateField("longitude", lng);
-                            } catch (error) {
-                              console.error("Error getting lat/lng from address", error);
-                            }
+                            updateField("latitude", selection.location.lat);
+                            updateField("longitude", selection.location.lng);
                           } else {
                             updateField("nearestCity", "");
                             updateField("latitude", null);

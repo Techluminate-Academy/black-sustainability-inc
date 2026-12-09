@@ -8,7 +8,7 @@ import { allCountries } from "country-telephone-data";
 import { Field, useFormikContext } from 'formik';
 import type { FieldDefinition } from '@/models/fieldDefinition';
 import Select from 'react-select';
-import GooglePlacesAutocomplete, { geocodeByPlaceId, getLatLng } from 'react-google-places-autocomplete';
+import GooglePlacesAutocomplete from "@/components/common/GooglePlacesAutocomplete";
 
 interface AirtableFieldMeta {
   fieldName: string;
@@ -314,7 +314,7 @@ export default function DynamicForm({ fields, values, renderImagePreview, errors
                       }
                     }
                   } : null,
-                  onChange: async (val: any) => {
+                  onChange: (val) => {
                     if (!val) {
                       setFieldValue(field.name, "");
                       setFieldValue(`${field.name}PlaceId`, "");
@@ -324,14 +324,8 @@ export default function DynamicForm({ fields, values, renderImagePreview, errors
                     }
                     setFieldValue(field.name, val.label);
                     setFieldValue(`${field.name}PlaceId`, val.value.place_id);
-                    try {
-                      const results = await geocodeByPlaceId(val.value.place_id);
-                      const { lat, lng } = await getLatLng(results[0]);
-                      setFieldValue("latitude", lat);
-                      setFieldValue("longitude", lng);
-                    } catch (error) {
-                      console.error("Error getting lat/lng from place", error);
-                    }
+                    setFieldValue("latitude", val.location.lat);
+                    setFieldValue("longitude", val.location.lng);
                   },
                   placeholder: field.placeholder || "Start typing your address...",
                   styles: {
@@ -365,7 +359,7 @@ export default function DynamicForm({ fields, values, renderImagePreview, errors
                     })
                   }
                 }}
-                autocompletionRequest={{ types: ["address"] }}
+                primaryTypes={["street_address", "premise", "subpremise", "route"]}
               />
             ) : (
               <div className="w-full px-3 py-2 border border-gray-300 rounded-md text-gray-500">

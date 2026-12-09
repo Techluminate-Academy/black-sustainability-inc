@@ -3,10 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import Head from "next/head";
 import axios from "axios";
-import GooglePlacesAutocomplete, {
-  geocodeByPlaceId,
-  getLatLng,
-} from "react-google-places-autocomplete";
+import GooglePlacesAutocomplete from "@/components/common/GooglePlacesAutocomplete";
 import { geocodeAddress } from "@/utils/geocode.js"; // <-- Our geocoding helper
 import { parsePhoneNumberFromString, CountryCode } from "libphonenumber-js";
 // Import allCountries from country-telephone-data
@@ -552,18 +549,11 @@ const Step3: React.FC<{
               value: formData.nearestCity
                 ? { label: formData.nearestCity, value: formData.nearestCity }
                 : null,
-              onChange: async (selection) => {
+              onChange: (selection) => {
                 if (selection) {
                   handleInputChange("nearestCity", selection.label);
-                  try {
-                    const placeId = selection.value.place_id;
-                    const results = await geocodeByPlaceId(placeId);
-                    const { lat, lng } = await getLatLng(results[0]);
-                    handleInputChange("latitude", lat);
-                    handleInputChange("longitude", lng);
-                  } catch (error) {
-                    console.error("Error getting lat/lng from address", error);
-                  }
+                  handleInputChange("latitude", selection.location.lat);
+                  handleInputChange("longitude", selection.location.lng);
                 } else {
                   handleInputChange("nearestCity", "");
                   handleInputChange("latitude", null);

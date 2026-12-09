@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import axios from "axios";
-import GooglePlacesAutocomplete, { geocodeByPlaceId, getLatLng } from "react-google-places-autocomplete";
+import GooglePlacesAutocomplete from "@/components/common/GooglePlacesAutocomplete";
 import { geocodeAddress } from "@/utils/geocode.js";
 import { parsePhoneNumberFromString, CountryCode } from "libphonenumber-js";
 import Image from "next/image";
@@ -484,24 +484,20 @@ const Step3: React.FC<Step3Props> = ({
           apiKey={googleMapsApiKey}
           selectProps={{
             value: formData.address ? { label: formData.address, value: formData.address } : null,
-            onChange: async (val: any) => {
+            onChange: (val) => {
               if (!val) {
                 handleInputChange("address", "");
+                handleInputChange("latitude", null);
+                handleInputChange("longitude", null);
                 return;
               }
               handleInputChange("address", val.label);
-              try {
-                const results = await geocodeByPlaceId(val.value.place_id);
-                const latLng = await getLatLng(results[0]);
-                handleInputChange("latitude", latLng.lat);
-                handleInputChange("longitude", latLng.lng);
-              } catch (error) {
-                console.error("Error getting lat/lng from place", error);
-              }
+              handleInputChange("latitude", val.location.lat);
+              handleInputChange("longitude", val.location.lng);
             },
             placeholder: "Start typing your full address...",
           }}
-          autocompletionRequest={{ types: ["address"] }}
+          primaryTypes={["street_address", "premise", "subpremise", "route"]}
         />
         {errors.address && <span className="text-red-500 text-sm">{errors.address}</span>}
       </div>

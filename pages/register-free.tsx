@@ -11,7 +11,7 @@ import type { FieldDef } from '@/types/schema-editor';
 import type { Option } from '@/types/form';
 import toast from 'react-hot-toast';
 import * as Yup from 'yup';
-import GooglePlacesAutocomplete, { geocodeByPlaceId, getLatLng } from 'react-google-places-autocomplete';
+import GooglePlacesAutocomplete from "@/components/common/GooglePlacesAutocomplete";
 import Select, { components, OptionProps } from 'react-select';
 import AirtableUtils from '@/features/freeSignup/airtableUtils';
 import logo from '@/public/png/bsn-logo.png';
@@ -375,7 +375,7 @@ export default function TestFreeSignup({ formConfig }: TestFreeSignupProps) {
                                 }
                               }
                             } : null,
-                            onChange: async (val: any) => {
+                            onChange: (val) => {
                               if (!val) {
                                 setFieldValue(field.name, {
                                   address: "",
@@ -386,20 +386,12 @@ export default function TestFreeSignup({ formConfig }: TestFreeSignupProps) {
                                 return;
                               }
 
-                              try {
-                                const results = await geocodeByPlaceId(val.value.place_id);
-                                const { lat, lng } = await getLatLng(results[0]);
-                                
-                                setFieldValue(field.name, {
-                                  address: results[0].formatted_address,
-                                  latitude: lat,
-                                  longitude: lng,
-                                  placeId: val.value.place_id
-                                });
-                              } catch (error) {
-                                console.error('Error getting location details:', error);
-                                toast.error('Failed to get location details');
-                              }
+                              setFieldValue(field.name, {
+                                address: val.formattedAddress,
+                                latitude: val.location.lat,
+                                longitude: val.location.lng,
+                                placeId: val.value.place_id
+                              });
                             },
                             styles: {
                               control: (provided: any, state: any) => ({

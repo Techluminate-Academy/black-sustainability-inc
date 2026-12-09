@@ -9,7 +9,7 @@ import { connectToDatabase } from "@/lib/mongodb";
 import type { Collection } from "mongodb";
 import type { FormVersion } from "@/models/formVersion";
 import type { FieldDef } from "@/types/schema-editor";
-import GooglePlacesAutocomplete from "react-google-places-autocomplete";
+import GooglePlacesAutocomplete from "@/components/common/GooglePlacesAutocomplete";
 import logo from "@/public/png/bsn-logo.png";
 
 interface PreviewProps {
@@ -136,7 +136,7 @@ function renderField(field: FieldDef, formData: any, errors: any, touched: Recor
             apiKey={process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY}
             selectProps={{
               value: formData[field.name],
-              onChange: (val: any) => onFieldChange(field.name, val),
+              onChange: (val) => onFieldChange(field.name, val && { label: val.label, value: val.value }),
               placeholder: field.placeholder,
               className: "google-places-autocomplete",
               classNamePrefix: "google-places",
