@@ -5,10 +5,7 @@ import { useRouter } from "next/router";
 import React, { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import toast from "react-hot-toast";
-import GooglePlacesAutocomplete, {
-  geocodeByPlaceId,
-  getLatLng,
-} from "react-google-places-autocomplete";
+import GooglePlacesAutocomplete, { type SelectedPlace } from "@/components/common/GooglePlacesAutocomplete";
 import { buildMapFocusAfterSaveUrl } from "@/lib/domain/location/memberLocationPrompt";
 
 type SessionResp =
@@ -49,7 +46,7 @@ export default function UpdateLocationModal({
   const [displayName, setDisplayName] = useState("");
   const [saving, setSaving] = useState(false);
   const [skipping, setSkipping] = useState(false);
-  const [selection, setSelection] = useState<any>(null);
+  const [selection, setSelection] = useState<SelectedPlace | null>(null);
 
   const googleApiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || "";
   const safeNextPath = nextPath.startsWith("/") ? nextPath : "/";
@@ -123,22 +120,20 @@ export default function UpdateLocationModal({
   }, [forced, safeNextPath]);
 
   async function handleSave() {
-    if (!selection?.value?.place_id) {
+    if (!selection) {
       toast.error("Please select a location from the suggestions.");
       return;
     }
     setSaving(true);
     try {
-      const results = await geocodeByPlaceId(selection.value.place_id);
-      const { lat, lng } = await getLatLng(results[0]);
-      const label = results?.[0]?.formatted_address || selection.label;
+      const { lat, lng } = selection.location;
 
       const res = await fetch("/api/member/update-location", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
         body: JSON.stringify({
-          location: label,
+          location: selection.formattedAddress,
           latitude: lat,
           longitude: lng,
         }),
@@ -263,10 +258,11 @@ export default function UpdateLocationModal({
                 </div>
               )}
 
-              <label className="block text-sm font-medium text-gray-700 mb-2">Location</label>
+              <label htmlFor="update-location-search" className="block text-sm font-medium text-gray-700 mb-2">Location</label>
               <GooglePlacesAutocomplete
                 apiKey={googleApiKey}
                 selectProps={{
+                  inputId: "update-location-search",
                   value: selection,
                   onChange: setSelection,
                   placeholder: "Start typing your city…",
