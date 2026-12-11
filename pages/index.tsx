@@ -1031,8 +1031,8 @@ export default function Home() {
         <meta name="twitter:image" content="https://maps.blacksustainability.org/default-logo.png" />
       </Head>
       <div className="relative min-h-screen w-full overflow-y-auto touch-pan-y overscroll-contain mobile-scroll">
-      {/* Guided Tour Component - Only render on client side */}
-      {isMounted && runTour && (
+      {/* Load the tour on mount so the first click does not have to fetch it. */}
+      {isMounted && (
         <Joyride
           steps={tourSteps}
           run={runTour}
