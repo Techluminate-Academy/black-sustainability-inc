@@ -1,4 +1,5 @@
 import { renderHook, act, waitFor } from '@testing-library/react';
+import toast from 'react-hot-toast';
 import { FALLBACK_INDUSTRY_OPTIONS } from '@/constants/industry-house-options';
 import { useFreeSignupForm } from '../useFreeSignupForm';
 import AirtableUtils, { ExistingMightyMemberError } from '../airtableUtils';
@@ -6,6 +7,7 @@ import * as freeSignupService from '../freeSignupService';
 
 // Mock the signup service
 jest.mock('../freeSignupService');
+jest.mock('react-hot-toast');
 const mockedSignupService = freeSignupService as jest.Mocked<typeof freeSignupService>;
 
 // Mock AirtableUtils
@@ -165,6 +167,7 @@ describe('useFreeSignupForm', () => {
     });
     expect(freeSignupService.sendToAirtable).not.toHaveBeenCalled();
     expect(result.current.touched).toEqual(expect.arrayContaining(Object.keys(result.current.errors)));
+    expect(toast.error).toHaveBeenCalledWith('Check the highlighted fields and try again.', { id: 'join-map-submission' });
   });
 
   it('validates email format', async () => {
@@ -228,7 +231,7 @@ describe('useFreeSignupForm', () => {
   });
 
   it.each([
-    ['a general failure', new Error('Submission failed'), 'form', 'An unexpected error occurred during submission.'],
+    ['a general failure', new Error('Submission failed'), 'form', 'We couldn’t submit your map listing. Please try again.'],
     ['an existing member', new ExistingMightyMemberError(), 'email', 'This email already has map access. Use the sign-in link above.'],
   ] as const)('handles %s during submission', async (_label, mockError, field, message) => {
     mockedSignupService.sendToAirtable.mockRejectedValueOnce(mockError);
@@ -265,6 +268,12 @@ describe('useFreeSignupForm', () => {
     expect(result.current.errors).toEqual({ [field]: message });
     expect(result.current.isSubmitting).toBe(false);
     expect(result.current.isSubmitted).toBe(false);
+    const notification = field === 'email'
+      ? expect.objectContaining({ props: expect.objectContaining({ children: expect.arrayContaining([
+        expect.objectContaining({ props: expect.objectContaining({ href: '/signin' }) }),
+      ]) }) })
+      : message;
+    expect(toast.error).toHaveBeenCalledWith(notification, expect.objectContaining({ id: 'join-map-submission' }));
   });
 
   it('submits form successfully when all fields are valid', async () => {
@@ -302,6 +311,8 @@ describe('useFreeSignupForm', () => {
 
     expect(result.current.errors).toEqual({});
     expect(result.current.isSubmitted).toBe(true);
+    expect(toast.loading).toHaveBeenCalledWith('Submitting your map listing…', { id: 'join-map-submission' });
+    expect(toast.success).toHaveBeenCalledWith('Your map listing was submitted.', { id: 'join-map-submission' });
     expect(freeSignupService.uploadFile).toHaveBeenCalledWith(mockPhoto);
     expect(freeSignupService.sendToAirtable).toHaveBeenCalledWith(expect.objectContaining({
       firstName: 'John',

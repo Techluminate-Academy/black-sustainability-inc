@@ -2,7 +2,9 @@
 
 "use strict";
 
-import { useState, useEffect } from "react";
+import { createElement, useState, useEffect } from "react";
+import Link from "next/link";
+import toast from "react-hot-toast";
 import {
   FreeFormData,
   FormState,
@@ -14,6 +16,8 @@ import {
 import AirtableUtils, { ExistingMightyMemberError } from "@/features/freeSignup/airtableUtils";
 import { FALLBACK_INDUSTRY_OPTIONS } from "@/constants/industry-house-options";
 import { uploadFile, sendToAirtable } from "./freeSignupService";
+
+const submissionToastId = "join-map-submission";
 
 export function useFreeSignupForm() {
   const [formState, setFormState] = useState<FormState>({
@@ -249,11 +253,14 @@ export function useFreeSignupForm() {
   };
 
   const handleSubmit = async (): Promise<void> => {
-    if (formState.isSubmitting || !validate()) {
+    if (formState.isSubmitting) return;
+    if (!validate()) {
+      toast.error("Check the highlighted fields and try again.", { id: submissionToastId });
       return;
     }
 
     setFormState(prev => ({ ...prev, isSubmitting: true, errors: [] }));
+    toast.loading("Submitting your map listing…", { id: submissionToastId });
 
     try {
       let photoUrl: string | undefined = undefined;
@@ -275,6 +282,7 @@ export function useFreeSignupForm() {
       await sendToAirtable(submissionData);
 
       setFormState(prev => ({ ...prev, isSubmitting: false, isSubmitted: true }));
+      toast.success("Your map listing was submitted.", { id: submissionToastId });
     } catch (error) {
       if (error instanceof ExistingMightyMemberError) {
         setFormState(prev => ({
@@ -282,18 +290,24 @@ export function useFreeSignupForm() {
           isSubmitting: false,
           errors: [{ field: "email", message: error.message }],
         }));
+        toast.error(
+          createElement("span", null,
+            "This email already has map access. ",
+            createElement(Link, { href: "/signin", className: "font-semibold underline" }, "Sign in to the map")
+          ),
+          { id: submissionToastId, duration: 10000 }
+        );
         return;
       }
 
       console.error("Submission failed:", error);
+      const message = "We couldn’t submit your map listing. Please try again.";
       setFormState(prev => ({
         ...prev,
         isSubmitting: false,
-        errors: [{
-          field: "form",
-          message: "An unexpected error occurred during submission."
-        }]
+        errors: [{ field: "form", message }],
       }));
+      toast.error(message, { id: submissionToastId });
     }
   };
 
