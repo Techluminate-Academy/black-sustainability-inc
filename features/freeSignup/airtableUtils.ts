@@ -22,12 +22,20 @@ async function parseJsonResponse(res: Response): Promise<any> {
   }
 }
 
+export class ExistingMightyMemberError extends Error {
+  constructor() {
+    super("This email already has map access. Use the sign-in link above.");
+  }
+}
+
 const submitToAirtable = async (dataToSubmit: Record<string, unknown>) => {
   const res = await fetch(`${apiBase()}/api/airtable/free-signup-record`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ fields: dataToSubmit }),
   });
+  if (res.status === 409) throw new ExistingMightyMemberError();
+
   const data = await parseJsonResponse(res);
   if (!res.ok) {
     throw new Error(data?.error || "Failed to submit data to Airtable.");

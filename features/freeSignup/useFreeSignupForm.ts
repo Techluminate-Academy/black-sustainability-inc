@@ -11,7 +11,7 @@ import {
   IndustryOption,
   FreeSubmissionPayload
 } from "./types";
-import AirtableUtils from "@/features/freeSignup/airtableUtils";
+import AirtableUtils, { ExistingMightyMemberError } from "@/features/freeSignup/airtableUtils";
 import { FALLBACK_INDUSTRY_OPTIONS } from "@/constants/industry-house-options";
 import { uploadFile, sendToAirtable } from "./freeSignupService";
 
@@ -131,7 +131,8 @@ export function useFreeSignupForm() {
 
     setFormState(prev => ({
       ...prev,
-      errors: newErrors
+      errors: newErrors,
+      touched: Array.from(new Set([...prev.touched, ...requiredFields])),
     }));
 
     return newErrors.length === 0;
@@ -248,7 +249,7 @@ export function useFreeSignupForm() {
   };
 
   const handleSubmit = async (): Promise<void> => {
-    if (!validate()) {
+    if (formState.isSubmitting || !validate()) {
       return;
     }
 
@@ -275,6 +276,15 @@ export function useFreeSignupForm() {
 
       setFormState(prev => ({ ...prev, isSubmitting: false, isSubmitted: true }));
     } catch (error) {
+      if (error instanceof ExistingMightyMemberError) {
+        setFormState(prev => ({
+          ...prev,
+          isSubmitting: false,
+          errors: [{ field: "email", message: error.message }],
+        }));
+        return;
+      }
+
       console.error("Submission failed:", error);
       setFormState(prev => ({
         ...prev,

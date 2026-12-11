@@ -101,6 +101,7 @@ describe('FreeSignupForm', () => {
     expect(screen.getByTestId('google-places-autocomplete')).toBeInTheDocument(); // For address
     expect(screen.getByLabelText(/Primary Industry House/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Profile Photo/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /sign in to the map/i })).toHaveAttribute('href', '/signin');
 
     // Check for optional fields
     expect(screen.getByLabelText(/Organization Name/i)).toBeInTheDocument();

@@ -1,7 +1,7 @@
 import { renderHook, act, waitFor } from '@testing-library/react';
 import { FALLBACK_INDUSTRY_OPTIONS } from '@/constants/industry-house-options';
 import { useFreeSignupForm } from '../useFreeSignupForm';
-import AirtableUtils from '../airtableUtils';
+import AirtableUtils, { ExistingMightyMemberError } from '../airtableUtils';
 import * as freeSignupService from '../freeSignupService';
 
 // Mock the signup service
@@ -10,6 +10,7 @@ const mockedSignupService = freeSignupService as jest.Mocked<typeof freeSignupSe
 
 // Mock AirtableUtils
 jest.mock('../airtableUtils', () => ({
+  ExistingMightyMemberError: jest.requireActual('../airtableUtils').ExistingMightyMemberError,
   fetchTableMetadata: jest.fn().mockResolvedValue([
     {
       fieldName: 'PRIMARY INDUSTRY HOUSE',
@@ -163,6 +164,7 @@ describe('useFreeSignupForm', () => {
       photo: 'Profile photo is required.'
     });
     expect(freeSignupService.sendToAirtable).not.toHaveBeenCalled();
+    expect(result.current.touched).toEqual(expect.arrayContaining(Object.keys(result.current.errors)));
   });
 
   it('validates email format', async () => {
@@ -225,8 +227,10 @@ describe('useFreeSignupForm', () => {
     expect(result.current.errors.address).toBeUndefined();
   });
 
-  it('handles submission errors', async () => {
-    const mockError = new Error('Submission failed');
+  it.each([
+    ['a general failure', new Error('Submission failed'), 'form', 'An unexpected error occurred during submission.'],
+    ['an existing member', new ExistingMightyMemberError(), 'email', 'This email already has map access. Use the sign-in link above.'],
+  ] as const)('handles %s during submission', async (_label, mockError, field, message) => {
     mockedSignupService.sendToAirtable.mockRejectedValueOnce(mockError);
 
     const { result } = renderHook(() => useFreeSignupForm());
@@ -258,7 +262,8 @@ describe('useFreeSignupForm', () => {
       await result.current.handleSubmit();
     });
 
-    expect(result.current.errors.form).toBe('An unexpected error occurred during submission.');
+    expect(result.current.errors).toEqual({ [field]: message });
+    expect(result.current.isSubmitting).toBe(false);
     expect(result.current.isSubmitted).toBe(false);
   });
 

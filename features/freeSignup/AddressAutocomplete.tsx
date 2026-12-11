@@ -32,13 +32,12 @@ const AddressAutocomplete: React.FC<AddressAutocompleteProps> = ({
   const listboxId = useId();
   const requestSequence = useRef(0);
   const sessionToken = useRef<google.maps.places.AutocompleteSessionToken | null>(null);
-  const [inputValue, setInputValue] = useState(value);
+  const [query, setQuery] = useState<string | null>(null);
+  const inputValue = query ?? value;
   const [suggestions, setSuggestions] = useState<google.maps.places.PlacePrediction[]>([]);
   const [activeIndex, setActiveIndex] = useState(-1);
   const [placesLibrary, setPlacesLibrary] = useState<google.maps.PlacesLibrary | null>(null);
   const [loadError, setLoadError] = useState("");
-
-  useEffect(() => setInputValue(value), [value]);
 
   useEffect(() => {
     let isMounted = true;
@@ -92,7 +91,10 @@ const AddressAutocomplete: React.FC<AddressAutocompleteProps> = ({
         setActiveIndex(-1);
       } catch (requestError) {
         console.error("Address autocomplete failed:", requestError);
-        if (sequence === requestSequence.current) setSuggestions([]);
+        if (sequence === requestSequence.current) {
+          setSuggestions([]);
+          setLoadError("Address search is unavailable. Try again in a moment.");
+        }
       }
     }, 250);
 
@@ -100,15 +102,17 @@ const AddressAutocomplete: React.FC<AddressAutocompleteProps> = ({
   }, [inputValue, placesLibrary, value]);
 
   const selectPrediction = async (prediction: google.maps.places.PlacePrediction) => {
+    const sequence = ++requestSequence.current;
+    setSuggestions([]);
+    setActiveIndex(-1);
     try {
       const place = prediction.toPlace();
       await place.fetchFields({ fields: ["formattedAddress", "location"] });
+      if (sequence !== requestSequence.current) return;
       if (!place.location) throw new Error("The selected place has no coordinates.");
 
       const label = place.formattedAddress || prediction.text.toString();
-      setInputValue(label);
-      setSuggestions([]);
-      setActiveIndex(-1);
+      setQuery(null);
       onSelect({
         label,
         latitude: place.location.lat(),
@@ -126,7 +130,9 @@ const AddressAutocomplete: React.FC<AddressAutocompleteProps> = ({
       }
     } catch (selectionError) {
       console.error("Address selection failed:", selectionError);
-      onSelect(null);
+      if (sequence === requestSequence.current) {
+        setLoadError("That address could not be selected. Edit your search and try again.");
+      }
     }
   };
 
@@ -168,8 +174,12 @@ const AddressAutocomplete: React.FC<AddressAutocompleteProps> = ({
         autoComplete="off"
         value={inputValue}
         onChange={(event) => {
-          setInputValue(event.target.value);
-          onSelect(null);
+          requestSequence.current++;
+          setQuery(event.target.value);
+          setSuggestions([]);
+          setActiveIndex(-1);
+          if (placesLibrary) setLoadError("");
+          if (value) onSelect(null);
         }}
         onKeyDown={handleKeyDown}
         placeholder={placesLibrary ? "Start typing your address..." : "Loading address search..."}

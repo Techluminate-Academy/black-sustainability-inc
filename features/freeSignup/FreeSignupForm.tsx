@@ -2,6 +2,7 @@
 
 import React from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import AddressAutocomplete from "./AddressAutocomplete";
 import { FreeFormData, GooglePlacesOption, IndustryOption } from "./types";
@@ -80,19 +81,32 @@ const FreeSignupForm: React.FC<FreeSignupFormProps> = ({
           <h1 className="text-xl sm:text-2xl font-semibold text-gray-800 mb-2 text-center">
             Black Sustainability Network (BSN) Map Listing
           </h1>
-          <p className="text-sm sm:text-base text-gray-600 text-center px-2 sm:px-4">
-            Welcome to the first step in joining our community of sustainability practitioners.
-          </p>
         </div>
+
+        <section aria-labelledby="existing-member-heading" className="mb-5 rounded-lg border border-green-200 bg-green-50 p-4">
+          <h2 id="existing-member-heading" className="font-semibold text-green-950">
+            Already a Mighty Networks member?
+          </h2>
+          <p className="mt-1 text-sm text-green-950">
+            You already have access to the BSN Member Map. All you need to sign in is the email you used to join Mighty Networks.
+          </p>
+          <Link href="/signin" className="mt-2 inline-flex min-h-[44px] items-center font-semibold text-green-800 underline">
+            Sign in to the map
+          </Link>
+        </section>
+        <p className="mb-5 text-sm text-gray-600">
+          New to Mighty Networks? Use this form to create your account and map listing.
+        </p>
 
         {/* Form-wide error message */}
         {formError && (
           <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-md">
-            <p className="text-red-600 text-sm font-medium">{formError}</p>
+            <p role="alert" className="text-red-600 text-sm font-medium">{formError}</p>
           </div>
         )}
 
         <form
+          noValidate
           onSubmit={(e) => {
             e.preventDefault();
             onSubmit();
@@ -133,7 +147,6 @@ const FreeSignupForm: React.FC<FreeSignupFormProps> = ({
               aria-invalid={!!errors.firstName}
               aria-describedby={errors.firstName ? "firstName-error" : undefined}
               aria-required="true"
-              autoFocus
             />
             {errors.firstName && touched.includes('firstName') && (
               <p 
